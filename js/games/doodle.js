@@ -225,6 +225,8 @@ function mount(root, app) {
       ctx.save();
       ctx.translate(x, sy(game.y));
       ctx.scale(game.facing, 1);
+      ctx.shadowColor = '#fff'; // светлый ореол: тёмных персонажей видно на ночном фоне
+      ctx.shadowBlur = 8;
       ctx.drawImage(hero, -BODY / 2, -BODY, BODY, BODY);
       ctx.restore();
     }
