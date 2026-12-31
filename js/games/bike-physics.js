@@ -3,15 +3,16 @@ export const STEP = 10;                 // шаг точек трассы
 const GRAVITY = 620, ACCEL = 480, FRICTION = 200, MAX_SPEED = 620;
 const LIFT = 1.25;                      // толчок вверх при отрыве: больше — выше летит
 const SPIN = 7;                         // сальто назад, пока держишь палец (рад/с)
-const FLIP_AIR = 0.9;                   // сальто крутится, только если до земли ещё столько секунд…
-const NOSE = 0.8;                       // …иначе зажатый палец поднимает нос не выше этого (рад)
-const COMMIT = 1.8;                     // уже прокрутил столько — это сальто, помощи не будет (рад)
+const WHEELIE = 0.15;                   // сел с носом выше этого — нос не выравнивается сам (рад)
+const WHEELIE_UP = 1.2, WHEELIE_DOWN = 3; // на заднем колесе: держишь — заваливаешься, отпустил — опускаешься (рад/с)
+const BACK = 1.35;                      // завалился дальше этого — упал на спину (рад)
 const LANDING = 0.3;                    // за столько секунд до земли байк помогает встать на колёса
 const LANDING_MAX = 6;                  // с какой скоростью может довернуться (рад/с)
 const SPIN_SMOOTH = 7;                  // как быстро раскручивается и останавливается (1/с)
 const LEVEL = 2.5, LEVEL_MAX = 2.6;     // без сальто байк сам плавно выравнивается под приземление
 export const CRASH_ANGLE = 1.15;        // приземление с большим перекосом = падение
 export const LOOP_R = 70;               // радиус мёртвой петли
+const COIN_KEEP = 0.5;                  // доля монеток, которые остаются на трассе байка: меньше — реже
 const DANGER_FROM = 1800;               // обрывы и петли начинаются не сразу
 
 export function createTrack(random = Math.random) {
@@ -26,7 +27,7 @@ export function createTrack(random = Math.random) {
   };
   const flat = length => add(length, () => 0);
   const slope = (length, rise) => add(length, t => rise * (1 - Math.cos(Math.PI * t)) / 2);
-  const coin = (x, y) => coins.push({ x, y });
+  const coin = (x, y) => random() < COIN_KEEP && coins.push({ x, y });
 
   const parts = {
     ramp(pull) {
@@ -104,7 +105,7 @@ export function createTrack(random = Math.random) {
   return track;
 }
 
-export const createBike = () => ({ x: 40, y: 0, far: 40, vx: 0, vy: 0, speed: 0, angle: 0, air: false, loop: null, theta: 0, time: 0, omega: 0, spun: 0, flips: 0, dead: false });
+export const createBike = () => ({ x: 40, y: 0, far: 40, vx: 0, vy: 0, speed: 0, angle: 0, air: false, tilt: 0, loop: null, theta: 0, time: 0, omega: 0, spun: 0, flips: 0, dead: false });
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, max) => Math.max(-max, Math.min(max, v));
@@ -119,17 +120,16 @@ function timeToLand(bike, track) {
 }
 
 function takeOff(bike) {
-  Object.assign(bike, { air: true, spun: 0, time: 0, omega: 0 });
+  Object.assign(bike, { air: true, tilt: 0, spun: 0, time: 0, omega: 0 });
 }
 
 function fly(bike, track, hold, dt) {
   bike.time += dt;
   const left = timeToLand(bike, track);
   const slope = track.angle(bike.x + bike.vx * left);
-  const near = left < FLIP_AIR && bike.spun < COMMIT;
-  let target;
-  if (hold) target = near ? Math.min(SPIN, clamp((NOSE - wrap(bike.angle - slope)) * 8, LANDING_MAX)) : SPIN;
-  else {
+  if (hold) bike.omega = Math.max(0, bike.omega); // новое нажатие сразу гасит доворот вперёд
+  let target = SPIN; // держишь — крутит всегда, даже на кочке: можно и на спину
+  if (!hold) {
     const fast = left < LANDING;
     target = clamp(wrap(slope - bike.angle) * (fast ? LEVEL * 3 : LEVEL), fast ? LANDING_MAX : LEVEL_MAX);
   }
@@ -154,7 +154,9 @@ function fly(bike, track, hold, dt) {
   bike.y = ground;
   bike.flips += Math.max(0, Math.floor((bike.spun + 1.5) / (Math.PI * 2)));
   bike.speed = Math.max(0, bike.vx * Math.cos(angle) + bike.vy * Math.sin(angle));
-  bike.angle = angle;
+  const tilt = wrap(bike.angle - angle);
+  bike.tilt = tilt > WHEELIE ? tilt : 0;
+  bike.angle = angle + bike.tilt;
   bike.air = false;
 }
 
@@ -188,7 +190,7 @@ function drive(bike, track, hold, dt) {
   const x = bike.x + bike.vx * dt;
   const loop = track.loops.find(l => bike.x < l.x && x >= l.x);
   if (loop) {
-    Object.assign(bike, { loop, theta: 0, x: loop.x, y: loop.y, angle: 0 });
+    Object.assign(bike, { loop, tilt: 0, theta: 0, x: loop.x, y: loop.y, angle: 0 });
     return;
   }
   const flight = bike.y + bike.vy * dt - GRAVITY * dt * dt / 2; // где был бы байк, если бы летел
@@ -201,7 +203,9 @@ function drive(bike, track, hold, dt) {
     bike.vy -= GRAVITY * dt;
   } else {
     bike.y = ground;
-    bike.angle = track.angle(x);
+    if (bike.tilt) bike.tilt = Math.max(0, bike.tilt + (hold ? WHEELIE_UP : -WHEELIE_DOWN) * dt);
+    bike.angle = track.angle(x) + bike.tilt;
+    if (bike.tilt > BACK) bike.dead = true;
   }
 }
 
@@ -220,7 +224,7 @@ const SOLID = [[-BASE / 2, WHEEL, WHEEL], [BASE / 2, WHEEL, WHEEL], [-16, 25, 2]
 export function pose(bike, track) {
   if (bike.loop) return { angle: bike.angle, y: bike.y };
   const angle = bike.air || bike.dead ? bike.angle
-    : Math.atan2(track.height(bike.x + BASE / 2) - track.height(bike.x - BASE / 2), BASE);
+    : Math.atan2(track.height(bike.x + BASE / 2) - track.height(bike.x - BASE / 2), BASE) + bike.tilt;
   const cos = Math.cos(angle), sin = Math.sin(angle);
   let lift = -Infinity;
   for (const [px, py, r] of SOLID) {

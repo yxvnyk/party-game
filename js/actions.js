@@ -33,6 +33,11 @@ export function saveRecord(doc, meters) {
   return true;
 }
 
+/** монетки лежат в records, чтобы не менять правила Firestore */
+export function addCoin(doc) {
+  doc.records = { ...doc.records, coins: (doc.records?.coins || 0) + 1 };
+}
+
 export function saveBikeRecord(doc, meters) {
   if (meters <= (doc.records?.bike || 0)) return false;
   doc.records = { ...doc.records, bike: meters };

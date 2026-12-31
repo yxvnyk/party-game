@@ -25,6 +25,10 @@ function localStore() {
       emit();
       return result;
     },
+    async wipe() {
+      localStorage.removeItem(KEY);
+      emit();
+    },
   };
 }
 
@@ -46,6 +50,17 @@ async function firestoreStore() {
         ids.forEach((id, i) => docs[id] && t.set(refs[i], docs[id]));
         return result;
       });
+    },
+    /** удаляет всех игроков; пароль сверяют правила Firestore, в коде сайта его нет */
+    async wipe(password) {
+      const { docs } = await fs.getDocsFromServer(fs.collection(db, 'players'));
+      const mark = fs.writeBatch(db), drop = fs.writeBatch(db);
+      docs.forEach(d => {
+        mark.update(d.ref, { wipe: password });
+        drop.delete(d.ref);
+      });
+      await mark.commit(); // неверный пароль отклоняется здесь, ничего не удаляется
+      await drop.commit();
     },
   };
 }

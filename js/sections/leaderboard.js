@@ -1,6 +1,7 @@
 import { scores, drinkLines, achievementList, doodlePoints, bikePoints } from '../score.js';
 import { SCORING } from '../config/scoring.js';
 import { esc, modal, avatarSrc } from '../ui.js';
+import { achIcon } from '../config/icons.js';
 
 const line = (a, b) => `<div class="line"><span>${esc(a)}</span><span>${b}</span></div>`;
 const section = (title, pts, rows) =>
@@ -18,14 +19,15 @@ function details(p) {
     ${section('Игры (лучшая из двух)', s.games, [
       p.doodleBest ? line(`Doodle Jump: ${p.doodleBest} м`, doodlePoints(p.doodleBest)) : '',
       p.records?.bike ? line(`Неон Байк: ${p.records.bike} м`, bikePoints(p.records.bike)) : '',
-    ].filter(Boolean))}`);
+    ].filter(Boolean))}
+    ${section('Монетки', s.coins, p.records?.coins ? [line(`Собрано ×${p.records.coins}`, s.coins)] : [])}`);
 }
 
 function medals(p) {
   const list = achievementList(p);
-  modal(`<p><b>Ачивки: ${esc(p.name)}</b></p>` + (list.map(a => `<div class="sect">
+  modal(`<p><b>Ачивки: ${esc(p.name)}</b></p>` + (list.map(a => `<div class="sect row">${achIcon(a.id)}<div class="grow">
       ${line(a.name, '+' + a.points)}
-      <p class="dim">${a.auto ? 'выдана автоматически' : 'вручил(а): ' + esc(a.by)}</p></div>`).join('')
+      <p class="dim">${a.auto ? 'выдана автоматически' : 'вручил(а): ' + esc(a.by)}</p></div></div>`).join('')
     || '<p class="dim">Пока ни одной.</p>'));
 }
 

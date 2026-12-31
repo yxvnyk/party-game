@@ -1,16 +1,17 @@
 import { SCORING } from '../config/scoring.js';
 import { doodlePoints, scores } from '../score.js';
-import { saveRecord } from '../actions.js';
-import { AVATARS, avatarSrc, safe } from '../ui.js';
-import { play, playRare, unlockAudio } from '../audio.js';
+import { saveRecord, addCoin } from '../actions.js';
+import { AVATARS, avatarSrc, safe, topRecord } from '../ui.js';
+import { play, playRare, unlockAudio, loop } from '../audio.js';
 
 const W = 360;            // логическая ширина поля
 const GRAVITY = 1800, JUMP = 830, SPEED = 330; // высота прыжка JUMP² / 2·GRAVITY ≈ 190
 const PX_PER_M = 10;
 const PLAT_W = 56, PLAT_H = 10, BODY = 58, FEET = 30;
 const ENEMY = 46, ENEMY_SPEED = 80;
-const TILT_DEAD = 4, TILT_FULL = 22; // градусы
-const SOUNDS = ['land', 'land-rare', 'fall', 'fall-rare', 'record', 'coin'];
+const CRY_NEAR = 80, CRY_FAR = 500; // ближе первого — звук существа в полную силу, дальше второго — тишина
+const TILT_DEAD = 2, TILT_FULL = 12; // градусы: мёртвая зона и наклон, при котором уже полная скорость
+const SOUNDS = ['land', 'land-rare', 'fall', 'fall-rare', 'record', 'coin', 'enemy'];
 const COIN_R = 9, COIN_UP = 32; // радиус и высота над платформой; звук — assets/sounds/coin.mp3
 
 const image = src => Object.assign(new Image(), { src });
@@ -18,18 +19,20 @@ const platformImg = image('assets/platform.png'); // необязательны�
 
 function mount(root, app) {
   root.innerHTML = `<div class="row"><button class="btn" data-back>← Игры</button>
-      <p class="grow dim" style="text-align:right">Рекорд: <b id="best">${app.me.doodleBest || 0}</b> м</p></div>
+      <p class="grow dim" style="text-align:right">Мой рекорд: <b id="best">${app.me.doodleBest || 0}</b> м<br>Лучший: <b id="top"></b></p></div>
     <div class="stage"><canvas></canvas><div class="overlay">
       <p><b>Doodle Jump</b></p>
       <p class="dim">Наклоняй телефон или держи палец слева / справа. На компьютере — стрелки.</p>
-      <p class="dim">Монетка даёт +${SCORING.coinMeters} м. На существ прыгай только сверху.</p>
+      <p class="dim">Каждая монетка +${SCORING.coinPoints} очко в общий рейтинг. На существ прыгай только сверху.</p>
       <p class="dim">1 очко за ${SCORING.doodleMetersPerPoint} м; за все игры вместе максимум ${SCORING.doodleMaxPoints}. Считаются только рекорды.</p>
       <button class="btn primary" id="go">Играть</button></div></div>`;
   const stage = root.querySelector('.stage'), canvas = stage.querySelector('canvas'),
     overlay = stage.querySelector('.overlay'), ctx = canvas.getContext('2d');
+  const top = extra => topRecord([...(app.players || []), ...extra], p => p.doodleBest || 0);
+  root.querySelector('#top').textContent = top([]); // textContent: ник вводит сам игрок
   const hero = image(avatarSrc(app.me.avatar));
   const enemyImgs = AVATARS.filter(a => a !== app.me.avatar).map(a => image(avatarSrc(a)));
-  let H = 600, raf = 0, last = 0, game = null, tilt = 0, touch = 0, keys = {};
+  let H = 600, raf = 0, last = 0, game = null, cry = null, tilt = 0, touch = 0, keys = {};
 
   const resize = () => {
     const { width, height } = stage.getBoundingClientRect();
@@ -105,16 +108,33 @@ function mount(root, app) {
       if (dx > (FEET + ENEMY * 0.6) / 2 || game.y > e.y + ENEMY * 0.8 || game.y + BODY * 0.8 < e.y) continue;
       if (game.vy < 0 && prev >= e.y + ENEMY / 2) {
         e.dead = true;
+        game.stomped = true;
         game.vy = JUMP;
         play('land');
       } else return true;
     }
-    game.enemies = game.enemies.filter(e => !e.dead && e.y > game.camera - ENEMY);
+    game.enemies = game.enemies.filter(e => !e.dead && e.y > game.camera - CRY_FAR); // ушедших вниз ещё слышно, пока не стихнут
     return false;
   }
 
+  /** чем ближе живое существо, тем громче; нет существ — тишина */
+  function cryVolume() {
+    const near = Math.min(CRY_FAR, ...game.enemies.map(e => {
+      const dx = Math.abs(e.x + ENEMY / 2 - game.x);
+      return Math.hypot(Math.min(dx, W - dx), e.y - game.y);
+    }));
+    const t = Math.min(1, (CRY_FAR - near) / (CRY_FAR - CRY_NEAR));
+    // квадрат — на слух нарастает ровно; мгновенно только после прыжка на существо
+    cry.volume(t * t, game.stomped ? 0 : 0.3);
+    game.stomped = false;
+  }
+  const hush = () => document.hidden && cry?.volume(0, 0); // свёрнутая вкладка не рисует кадры
+  document.addEventListener('visibilitychange', hush);
+
   function start() {
     unlockAudio(SOUNDS);
+    cry?.stop();
+    cry = loop('enemy');
     // iOS 13+: разрешение на датчики можно просить только прямо из нажатия
     const D = window.DeviceOrientationEvent;
     const listen = () => addEventListener('deviceorientation', onTilt);
@@ -158,9 +178,11 @@ function mount(root, app) {
         p.coin = false;
         game.coins++;
         play('coin');
+        safe(app.store.tx([app.me.id], docs => addCoin(docs[app.me.id]))).catch(() => {});
       }
     }
     const hit = meetEnemies(prev, dt);
+    cryVolume(); // раздавленного уже нет в списке — замолкает в этом же кадре
     game.best = Math.max(game.best, game.y - 20);
     game.camera = Math.max(game.camera, game.y - H * 0.45);
     game.platforms = game.platforms.filter(p => p.y > game.camera - 20);
@@ -170,7 +192,7 @@ function mount(root, app) {
     raf = requestAnimationFrame(frame);
   }
 
-  const meters = () => Math.floor(game.best / PX_PER_M) + game.coins * SCORING.coinMeters;
+  const meters = () => Math.floor(game.best / PX_PER_M);
 
   function pill(x, y, color) {
     ctx.strokeStyle = color;
@@ -241,6 +263,7 @@ function mount(root, app) {
   }
 
   async function over() {
+    cry?.stop();
     const m = meters(), me = app.me;
     const record = m > (me.doodleBest || 0);
     if (record) play('record');
@@ -251,6 +274,7 @@ function mount(root, app) {
       <button class="btn primary" id="go">Ещё раз</button>`;
     if (record) {
       root.querySelector('#best').textContent = m;
+      root.querySelector('#top').textContent = top([{ name: me.name, doodleBest: m }]);
       await safe(app.store.tx([me.id], docs => saveRecord(docs[me.id], m)));
     }
   }
@@ -260,6 +284,8 @@ function mount(root, app) {
 
   return () => {
     cancelAnimationFrame(raf);
+    cry?.stop();
+    document.removeEventListener('visibilitychange', hush);
     removeEventListener('deviceorientation', onTilt);
     removeEventListener('keydown', onKey);
     removeEventListener('keyup', onKey);

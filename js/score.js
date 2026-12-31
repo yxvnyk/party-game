@@ -3,7 +3,7 @@ import { SCORING } from './config/scoring.js';
 import { DRINK_GROUPS } from './config/drinks.js';
 import { ACHIEVEMENTS } from './config/achievements.js';
 
-export const DRINKS = DRINK_GROUPS.flatMap(g => g.drinks.map(d => ({ ...d, points: g.points })));
+export const DRINKS = DRINK_GROUPS.flatMap(g => g.drinks.map(d => ({ ...d, points: g.points, sound: g.sound, color: g.color })));
 
 export function drinkLines(p) {
   return DRINKS.filter(d => p.drinks?.[d.id] > 0)
@@ -30,7 +30,8 @@ export function scores(p) {
     party: sum(drinkLines(p)),
     kings: (p.kings?.cups || 0) * SCORING.kingsDrinker + (p.kings?.plays || 0) * SCORING.kingsParticipant,
     achievements: sum(achievementList(p)),
+    coins: (p.records?.coins || 0) * SCORING.coinPoints,
   };
-  s.total = s.games + s.party + s.kings + s.achievements;
+  s.total = s.games + s.party + s.kings + s.achievements + s.coins;
   return s;
 }

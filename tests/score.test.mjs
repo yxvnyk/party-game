@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { scores, doodlePoints } from '../js/score.js';
-import { addDrink, giveAchievement, finishKings, saveRecord, playerId } from '../js/actions.js';
+import { addDrink, giveAchievement, finishKings, saveRecord, playerId, addCoin } from '../js/actions.js';
 
 test('doodle: 1 очко за 50 м, потолок 15', () => {
   assert.equal(doodlePoints(49), 0);
@@ -42,4 +42,12 @@ test('рекорд и идентификатор по имени', () => {
 test('за все игры засчитывается лучшая, потолок общий', () => {
   assert.equal(scores({ doodleBest: 520, records: { bike: 800 } }).games, 10);
   assert.equal(scores({ doodleBest: 100, records: { bike: 99999 } }).games, 15);
+});
+
+test('монетки добавляются в общий рейтинг без потолка', () => {
+  const doc = { records: { bike: 500 } };
+  for (let i = 0; i < 20; i++) addCoin(doc);
+  assert.equal(doc.records.bike, 500);
+  assert.equal(scores(doc).coins, 20);
+  assert.equal(scores(doc).total, 25);
 });

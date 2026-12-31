@@ -2,6 +2,7 @@ import { DRINK_GROUPS } from '../config/drinks.js';
 import { DRINKS, scores } from '../score.js';
 import { addDrink } from '../actions.js';
 import { toast, safe } from '../ui.js';
+import { play, unlockAudio } from '../audio.js';
 
 const LOCK_MS = 1500; // защита от двойного нажатия
 let lockedUntil = 0;
@@ -23,8 +24,19 @@ export default {
       lockedUntil = Date.now() + LOCK_MS;
       const drink = DRINKS.find(d => d.id === b.dataset.id);
       const change = delta => safe(app.store.tx([me.id], docs => addDrink(docs[me.id], drink.id, delta)));
+      unlockAudio([drink.sound]); // из касания, до await — иначе iOS молчит
+      const sound = play(drink.sound);
       await change(1);
-      toast(`${drink.name}: +${drink.points}`, { undo: () => change(-1) });
+      const src = await sound;
+      toast(`${drink.name}: +${drink.points}`, {
+        color: drink.color,
+        // «Отменить» живёт, пока играет мелодия, и обрывает её
+        ms: Math.max(6000, (src?.buffer.duration || 0) * 1000),
+        undo: () => {
+          src?.stop();
+          change(-1);
+        },
+      });
     };
     return () => (root.onclick = null);
   },

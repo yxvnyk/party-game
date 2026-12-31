@@ -1,6 +1,7 @@
 import { openStore, isLocal } from './db.js';
+import { isMuted, toggleMute } from './audio.js';
 import { playerId } from './actions.js';
-import { esc, modal, avatarPicker, avatarSrc, safe, AVATARS } from './ui.js';
+import { esc, modal, toast, avatarPicker, avatarSrc, safe, AVATARS } from './ui.js';
 import leaderboard from './sections/leaderboard.js';
 import games from './sections/games.js';
 import party from './sections/party.js';
@@ -92,6 +93,15 @@ function login() {
   };
 }
 
+const showMute = muted => {
+  // динамик и либо волны, либо крестик; цвет берётся из CSS
+  $('#mute').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="${
+    muted ? 'M16 9l5 6M21 9l-5 6' : 'M16 9q2 3 0 6M19 6q4 6 0 12'}"/></svg>`;
+  $('#mute').setAttribute('aria-label', muted ? 'Включить звук' : 'Выключить звук (кроме монеток)');
+};
+showMute(isMuted());
+$('#mute').onclick = () => showMute(toggleMute());
+
 $('#me').onclick = () => {
   const me = app.me;
   const d = modal(`<p><b>${esc(me.name)}</b></p><div id="avs"></div>
@@ -102,6 +112,35 @@ $('#me').onclick = () => {
     d.close();
     localStorage.removeItem(ME);
     render();
+  };
+};
+
+// скрытый админский сброс: 5 быстрых касаний по заголовку
+let taps = [];
+$('#title').onclick = () => {
+  taps = [...taps.filter(t => Date.now() - t < 3000), Date.now()];
+  if (taps.length < 5) return;
+  taps = [];
+  const d = modal(`<p><b>Сбросить всё?</b></p>
+    <p class="dim">Удалятся все игроки, очки, ачивки и рекорды. Отменить нельзя.</p>
+    <input type="password" id="pass" placeholder="Пароль" autocomplete="off">
+    <p id="err" style="color:var(--red)" role="alert"></p>
+    <button class="btn" id="wipe" style="--c:var(--red);width:100%">Удалить всех</button>`);
+  const pass = d.querySelector('#pass'), ok = d.querySelector('#wipe');
+  ok.onclick = async () => {
+    if (!pass.value) return;
+    ok.disabled = true;
+    try {
+      await app.store.wipe(pass.value);
+      d.close();
+      toast('Всё сброшено');
+    } catch (e) {
+      console.error(e);
+      ok.disabled = false;
+      // внутри окна: всплывашка спряталась бы под его затемнением
+      d.querySelector('#err').textContent = e.code === 'permission-denied'
+        ? 'Неверный пароль (или правила не опубликованы)' : 'Не получилось. Проверьте интернет.';
+    }
   };
 };
 

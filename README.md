@@ -15,7 +15,8 @@ python -m http.server 8123
 
 1. https://console.firebase.google.com → **Add project** (Analytics не нужен).
 2. **Build → Firestore Database → Create database**, режим production, регион поближе.
-3. Вкладка **Rules**: вставьте содержимое `firestore.rules` → **Publish**.
+3. Вкладка **Rules**: вставьте содержимое `firestore.rules`, замените `ПРИДУМАЙ-ПАРОЛЬ` на свой пароль (только в консоли, не в файле) → **Publish**.
+   Сброс всех результатов: 5 быстрых касаний по заголовку вверху приложения → пароль.
 4. **Project settings → Your apps → Web (`</>`)** → зарегистрируйте приложение.
 5. Скопируйте значения `firebaseConfig` в `js/config/firebase.js`.
 

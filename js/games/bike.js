@@ -1,26 +1,31 @@
 import { SCORING } from '../config/scoring.js';
 import { scores, bikePoints } from '../score.js';
-import { saveBikeRecord } from '../actions.js';
-import { safe } from '../ui.js';
-import { play, playRare, unlockAudio } from '../audio.js';
+import { saveBikeRecord, addCoin } from '../actions.js';
+import { safe, topRecord } from '../ui.js';
+import { play, unlockAudio, engine } from '../audio.js';
 import { createTrack, createBike, step, pose, STEP, WHEEL, BASE, LOOP_R } from './bike-physics.js';
 
 const W = 360;
 const PX_PER_M = 25;
-const SOUNDS = ['fall', 'fall-rare', 'record', 'coin'];
+const SOUNDS = ['crash', 'record', 'coin'];
 
 function mount(root, app) {
   const record = () => app.me.records?.bike || 0;
+  const top = extra => topRecord([...(app.players || []), ...extra], p => p.records?.bike || 0);
   root.innerHTML = `<div class="row"><button class="btn" data-back>← Игры</button>
-      <p class="grow dim" style="text-align:right">Рекорд: <b id="best">${record()}</b> м</p></div>
+      <p class="grow dim" style="text-align:right">Мой рекорд: <b id="best">${record()}</b> м<br>Лучший: <b id="top"></b></p></div>
     <div class="stage"><canvas></canvas><div class="overlay">
       <p><b>Неон Байк</b></p>
-      <p class="dim">Держи палец — газ, в воздухе — сальто. Короткое касание на кочке поднимает нос, долгое в большом полёте крутит. Отпусти, и байк сам выровняется. В петлю и через обрыв — только на газу!</p>
-      <p class="dim">Сальто +${SCORING.bikeFlipMeters} м, монетка +${SCORING.coinMeters} м. 1 очко за ${SCORING.bikeMetersPerPoint} м; за все игры вместе максимум ${SCORING.doodleMaxPoints}.</p>
+      <p class="dim">Держи палец — газ, в воздухе — сальто. Держишь в воздухе или на заднем колесе — нос задирается, можно и на спину. Не держи без пауз: отпусти, и байк выровняется. В петлю и через обрыв — только на газу!</p>
+      <p class="dim">Сальто +${SCORING.bikeFlipMeters} м, каждая монетка +${SCORING.coinPoints} очко в общий рейтинг. 1 очко за ${SCORING.bikeMetersPerPoint} м; за все игры вместе максимум ${SCORING.doodleMaxPoints}.</p>
       <button class="btn primary" id="go">Играть</button></div></div>`;
   const stage = root.querySelector('.stage'), canvas = stage.querySelector('canvas'),
     overlay = stage.querySelector('.overlay'), ctx = canvas.getContext('2d');
-  let H = 600, raf = 0, last = 0, game = null, pointer = false, key = false;
+  root.querySelector('#top').textContent = top([]); // textContent: ник вводит сам игрок
+  let H = 600, raf = 0, last = 0, game = null, motor = null, pointer = false, key = false;
+  const silence = () => { motor?.stop(); motor = null; };
+  const hush = () => document.hidden && silence(); // свёрнутая вкладка не рисует кадры
+  document.addEventListener('visibilitychange', hush);
 
   const resize = () => {
     const { width, height } = stage.getBoundingClientRect();
@@ -45,7 +50,7 @@ function mount(root, app) {
   addEventListener('resize', resize);
 
   const meters = () => Math.floor(game.bike.far / PX_PER_M)
-    + game.bike.flips * SCORING.bikeFlipMeters + game.coins * SCORING.coinMeters;
+    + game.bike.flips * SCORING.bikeFlipMeters;
 
   function start() {
     unlockAudio(SOUNDS);
@@ -63,13 +68,17 @@ function mount(root, app) {
     last = now;
     const { bike, track } = game;
     const flips = bike.flips;
-    step(bike, track, pointer || key, dt);
-    if (bike.flips > flips) game.toast = { text: `САЛЬТО +${(bike.flips - flips) * SCORING.bikeFlipMeters}`, until: now + 1200 };
+    const gas = pointer || key;
+    step(bike, track, gas, dt);
+    motor ||= engine();
+    motor?.set(bike.air && gas ? 1 : bike.speed / 620, gas); // в воздухе на газу мотор ревёт вхолостую
+    if (bike.flips > flips) game.toast = { text: `САЛЬТО +${(bike.flips - flips) * SCORING.bikeFlipMeters} м`, until: now + 1200 };
     for (const c of track.coins) {
       if (!game.taken.has(c) && Math.hypot(c.x - bike.x, c.y - (bike.y + 20)) < 34) {
         game.taken.add(c);
         game.coins++;
         play('coin');
+        safe(app.store.tx([app.me.id], docs => addCoin(docs[app.me.id]))).catch(() => {});
       }
     }
     game.camY += (bike.y - game.camY) * Math.min(1, dt * 6);
@@ -146,14 +155,16 @@ function mount(root, app) {
     ctx.fillStyle = '#ffd23f';
     ctx.font = '14px "Press Start 2P", monospace';
     ctx.fillText(`${meters()} м`, 12, 28);
+    if (game.coins) ctx.fillText(`+${game.coins * SCORING.coinPoints}`, W - 60, 28);
     if (game.toast && now < game.toast.until) ctx.fillText(game.toast.text, 12, 52);
   }
 
   async function over() {
+    silence();
     const m = meters(), me = app.me;
     const best = record(), isRecord = m > best;
     if (isRecord) play('record');
-    else playRare('fall', 'fall-rare', 15);
+    else play('crash');
     overlay.hidden = false;
     const total = Math.max(scores(me).games, bikePoints(m));
     overlay.innerHTML = `<p class="num">${m} м</p>
@@ -161,6 +172,7 @@ function mount(root, app) {
       <button class="btn primary" id="go">Ещё раз</button>`;
     if (isRecord) {
       root.querySelector('#best').textContent = m;
+      root.querySelector('#top').textContent = top([{ name: me.name, records: { bike: m } }]);
       await safe(app.store.tx([me.id], docs => saveBikeRecord(docs[me.id], m)));
     }
   }
@@ -170,6 +182,8 @@ function mount(root, app) {
 
   return () => {
     cancelAnimationFrame(raf);
+    silence();
+    document.removeEventListener('visibilitychange', hush);
     removeEventListener('keydown', onKey);
     removeEventListener('keyup', onKey);
     removeEventListener('resize', resize);

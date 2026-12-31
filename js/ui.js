@@ -14,9 +14,10 @@ export function modal(html) {
   return d;
 }
 
-export function toast(text, { undo, ms = 6000 } = {}) {
+export function toast(text, { undo, color, ms = 6000 } = {}) {
   const t = document.createElement('div');
   t.className = 'toast';
+  if (color) t.style.setProperty('--c', color);
   t.innerHTML = `<span>${esc(text)}</span>`;
   if (undo) {
     const b = document.createElement('button');
@@ -41,10 +42,18 @@ export function avatarPicker(container, selected, onPick) {
 }
 
 /** Ошибку записи показываем пользователю, а не теряем молча. */
+/** «ник · N м» лучшего игрока; get(p) достаёт его рекорд */
+export function topRecord(players, get) {
+  const best = players.reduce((a, b) => (get(b) > (a ? get(a) : 0) ? b : a), null);
+  return best ? `${best.name} · ${get(best)} м` : '—';
+}
+
 export async function safe(promise) {
   try { return await promise; } catch (e) {
     console.error(e);
-    toast('Не получилось сохранить. Проверьте интернет.');
+    toast(e.code === 'permission-denied'
+      ? 'Firebase запретил запись: опубликуйте firestore.rules в консоли.'
+      : 'Не получилось сохранить. Проверьте интернет.');
     throw e;
   }
 }

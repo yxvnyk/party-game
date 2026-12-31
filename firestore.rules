@@ -1,15 +1,18 @@
 rules_version = '2';
 // Паролей нет, поэтому любой, кто знает адрес сайта, может менять очки.
-// Правила лишь ограничивают форму данных и запрещают удаление профилей.
+// Правила ограничивают форму данных; удалить профили можно только с админским паролем.
+// Пароль впишите ТОЛЬКО в консоли Firebase: этот файл лежит в открытом репозитории.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function adminPassword() { return 'ПРИДУМАЙ-ПАРОЛЬ'; }
     match /players/{id} {
       allow read: if true;
       allow create, update: if request.resource.data.keys().hasOnly(
-            ['name', 'avatar', 'createdAt', 'drinks', 'kings', 'doodleBest', 'records', 'achievements'])
+            ['name', 'avatar', 'createdAt', 'drinks', 'kings', 'doodleBest', 'records', 'achievements', 'wipe'])
+          && (!('wipe' in request.resource.data) || request.resource.data.wipe == adminPassword())
           && request.resource.data.name is string
           && request.resource.data.name.size() <= 20;
-      allow delete: if false;
+      allow delete: if resource.data.wipe == adminPassword();
     }
   }
 }
