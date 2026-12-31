@@ -1,5 +1,5 @@
 import { SCORING } from '../config/scoring.js';
-import { scores, bikePoints } from '../score.js';
+import { doodlePoints, bikePoints } from '../score.js';
 import { saveBikeRecord, addCoin } from '../actions.js';
 import { safe, topRecord } from '../ui.js';
 import { play, unlockAudio, engine } from '../audio.js';
@@ -17,7 +17,7 @@ function mount(root, app) {
     <div class="stage"><canvas></canvas><div class="overlay">
       <p><b>Неон Байк</b></p>
       <p class="dim">Держи палец — газ, в воздухе — сальто. Держишь в воздухе или на заднем колесе — нос задирается, можно и на спину. Не держи без пауз: отпусти, и байк выровняется. В петлю и через обрыв — только на газу!</p>
-      <p class="dim">Сальто +${SCORING.bikeFlipMeters} м, каждая монетка +${SCORING.coinPoints} очко в общий рейтинг. 1 очко за ${SCORING.bikeMetersPerPoint} м; за все игры вместе максимум ${SCORING.doodleMaxPoints}.</p>
+      <p class="dim">Сальто +${SCORING.bikeFlipMeters} м, каждая монетка +${SCORING.coinPoints} очко в общий рейтинг. 1 очко за ${SCORING.bikeMetersPerPoint} м; максимум ${SCORING.doodleMaxPoints} за эту игру, с Doodle Jump складываются.</p>
       <button class="btn primary" id="go">Играть</button></div></div>`;
   const stage = root.querySelector('.stage'), canvas = stage.querySelector('canvas'),
     overlay = stage.querySelector('.overlay'), ctx = canvas.getContext('2d');
@@ -166,7 +166,7 @@ function mount(root, app) {
     if (isRecord) play('record');
     else play('crash');
     overlay.hidden = false;
-    const total = Math.max(scores(me).games, bikePoints(m));
+    const total = doodlePoints(me.doodleBest) + bikePoints(Math.max(m, best));
     overlay.innerHTML = `<p class="num">${m} м</p>
       ${isRecord ? `<p style="color:var(--gold)"><b>Новый рекорд!</b><br>Очки за игры: ${total}</p>` : `<p class="dim">Рекорд: ${best} м</p>`}
       <button class="btn primary" id="go">Ещё раз</button>`;

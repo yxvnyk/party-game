@@ -4,23 +4,25 @@ import { esc, modal, avatarSrc } from '../ui.js';
 import { achIcon } from '../config/icons.js';
 
 const line = (a, b) => `<div class="line"><span>${esc(a)}</span><span>${b}</span></div>`;
-const section = (title, pts, rows) =>
-  `<div class="line sect"><span>${title}</span><span>${pts}</span></div>${rows.join('') || '<p class="dim">пока пусто</p>'}`;
+/** категория очков: цветная плашка с итогом и строки под ней */
+const section = (title, color, pts, rows) =>
+  `<div class="cat" style="--c:${color}"><div class="line cat-head"><span>${title}</span><span>${pts}</span></div>
+    <div class="cat-body">${rows.join('') || '<p class="dim">пока пусто</p>'}</div></div>`;
 
 function details(p) {
   const s = scores(p), k = p.kings || {};
   modal(`<p><b>${esc(p.name)} · ${s.total}</b></p>
-    ${section('Напитки', s.party, drinkLines(p).map(d => line(`${d.name} ×${d.count}`, d.points)))}
-    ${section('Четыре короля', s.kings, [
+    ${section('🍹 Напитки', '#6cf06c', s.party, drinkLines(p).map(d => line(`${d.name} ×${d.count}`, d.points)))}
+    ${section('👑 Четыре короля', '#ff5d7a', s.kings, [
       k.cups ? line(`Выпил(а) кубок ×${k.cups}`, k.cups * SCORING.kingsDrinker) : '',
       k.plays ? line(`Участие ×${k.plays}`, k.plays * SCORING.kingsParticipant) : '',
     ].filter(Boolean))}
-    ${section('Ачивки', s.achievements, achievementList(p).map(a => line(a.name, a.points)))}
-    ${section('Игры (лучшая из двух)', s.games, [
+    ${section('🎖️ Ачивки', '#ffd23f', s.achievements, achievementList(p).map(a => line(a.name, a.points)))}
+    ${section('🎮 Игры', '#31e7ff', s.games, [
       p.doodleBest ? line(`Doodle Jump: ${p.doodleBest} м`, doodlePoints(p.doodleBest)) : '',
       p.records?.bike ? line(`Неон Байк: ${p.records.bike} м`, bikePoints(p.records.bike)) : '',
     ].filter(Boolean))}
-    ${section('Монетки', s.coins, p.records?.coins ? [line(`Собрано ×${p.records.coins}`, s.coins)] : [])}`);
+    ${section('🪙 Монетки', '#ff9a3c', s.coins, p.records?.coins ? [line(`Собрано ×${p.records.coins}`, s.coins)] : [])}`);
 }
 
 function medals(p) {

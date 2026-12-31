@@ -14,7 +14,7 @@ export function modal(html) {
   return d;
 }
 
-export function toast(text, { undo, color, ms = 6000 } = {}) {
+export function toast(text, { undo, color, ms = 5000 } = {}) {
   const t = document.createElement('div');
   t.className = 'toast';
   if (color) t.style.setProperty('--c', color);

@@ -39,9 +39,9 @@ test('рекорд и идентификатор по имени', () => {
   assert.equal(playerId('  Маша '), playerId('маша'));
 });
 
-test('за все игры засчитывается лучшая, потолок общий', () => {
-  assert.equal(scores({ doodleBest: 520, records: { bike: 800 } }).games, 10);
-  assert.equal(scores({ doodleBest: 100, records: { bike: 99999 } }).games, 15);
+test('лучшие результаты двух игр складываются, потолок у каждой свой', () => {
+  assert.equal(scores({ doodleBest: 520, records: { bike: 800 } }).games, 18);
+  assert.equal(scores({ doodleBest: 100, records: { bike: 99999 } }).games, 17);
 });
 
 test('монетки добавляются в общий рейтинг без потолка', () => {

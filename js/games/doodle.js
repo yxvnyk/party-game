@@ -1,5 +1,5 @@
 import { SCORING } from '../config/scoring.js';
-import { doodlePoints, scores } from '../score.js';
+import { doodlePoints, bikePoints } from '../score.js';
 import { saveRecord, addCoin } from '../actions.js';
 import { AVATARS, avatarSrc, safe, topRecord } from '../ui.js';
 import { play, playRare, unlockAudio, loop } from '../audio.js';
@@ -24,7 +24,7 @@ function mount(root, app) {
       <p><b>Doodle Jump</b></p>
       <p class="dim">Наклоняй телефон или держи палец слева / справа. На компьютере — стрелки.</p>
       <p class="dim">Каждая монетка +${SCORING.coinPoints} очко в общий рейтинг. На существ прыгай только сверху.</p>
-      <p class="dim">1 очко за ${SCORING.doodleMetersPerPoint} м; за все игры вместе максимум ${SCORING.doodleMaxPoints}. Считаются только рекорды.</p>
+      <p class="dim">1 очко за ${SCORING.doodleMetersPerPoint} м; максимум ${SCORING.doodleMaxPoints} за эту игру, с «Неон Байк» складываются. Считаются только рекорды.</p>
       <button class="btn primary" id="go">Играть</button></div></div>`;
   const stage = root.querySelector('.stage'), canvas = stage.querySelector('canvas'),
     overlay = stage.querySelector('.overlay'), ctx = canvas.getContext('2d');
@@ -270,7 +270,7 @@ function mount(root, app) {
     else playRare('fall', 'fall-rare', 15);
     overlay.hidden = false;
     overlay.innerHTML = `<p class="num">${m} м</p>
-      ${record ? `<p style="color:var(--gold)"><b>Новый рекорд!</b><br>Очки за игры: ${Math.max(scores(me).games, doodlePoints(m))}</p>` : `<p class="dim">Рекорд: ${me.doodleBest || 0} м</p>`}
+      ${record ? `<p style="color:var(--gold)"><b>Новый рекорд!</b><br>Очки за игры: ${doodlePoints(m) + bikePoints(me.records?.bike)}</p>` : `<p class="dim">Рекорд: ${me.doodleBest || 0} м</p>`}
       <button class="btn primary" id="go">Ещё раз</button>`;
     if (record) {
       root.querySelector('#best').textContent = m;

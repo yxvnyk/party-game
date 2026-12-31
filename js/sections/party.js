@@ -17,7 +17,8 @@ export default {
           <span aria-hidden="true">${d.icon}</span><span class="grow">${d.name}</span>
           ${me.drinks?.[d.id] ? `<span class="dim">×${me.drinks[d.id]}</span>` : ''}
           <span class="num" style="color:${g.color}">+${g.points}</span>
-        </button>`).join('')).join('');
+        </button>`).join('')).join('') +
+      '<div style="height:110px"></div>'; // запас прокрутки: попап не закрывает нижние напитки
     root.onclick = async e => {
       const b = e.target.closest('[data-id]');
       if (!b || Date.now() < lockedUntil) return;
@@ -30,8 +31,6 @@ export default {
       const src = await sound;
       toast(`${drink.name}: +${drink.points}`, {
         color: drink.color,
-        // «Отменить» живёт, пока играет мелодия, и обрывает её
-        ms: Math.max(6000, (src?.buffer.duration || 0) * 1000),
         undo: () => {
           src?.stop();
           change(-1);

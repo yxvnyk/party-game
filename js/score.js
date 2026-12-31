@@ -26,7 +26,7 @@ export const bikePoints = meters =>
 export function scores(p) {
   const sum = list => list.reduce((s, x) => s + x.points, 0);
   const s = {
-    games: Math.max(doodlePoints(p.doodleBest), bikePoints(p.records?.bike)),
+    games: doodlePoints(p.doodleBest) + bikePoints(p.records?.bike),
     party: sum(drinkLines(p)),
     kings: (p.kings?.cups || 0) * SCORING.kingsDrinker + (p.kings?.plays || 0) * SCORING.kingsParticipant,
     achievements: sum(achievementList(p)),

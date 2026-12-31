@@ -2,7 +2,7 @@ export const SCORING = {
   kingsDrinker: 50,      // вытянул 4-го короля
   kingsParticipant: 15,  // остальные участники партии
   doodleMetersPerPoint: 50,
-  doodleMaxPoints: 15,       // общий потолок за все игры: засчитывается лучшая
+  doodleMaxPoints: 15,       // потолок за каждую игру; очки двух игр складываются
   bikeMetersPerPoint: 100,
   bikeFlipMeters: 25,        // бонус за сальто
   coinChance: 0.025,     // доля платформ с монеткой
