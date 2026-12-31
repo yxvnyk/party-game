@@ -22,6 +22,8 @@ function load(name) {
 
 /** вызывать из обработчика касания */
 export function unlockAudio(preload = []) {
+  // iPhone: без этого звук сайта молчит при выключенном боковом переключателе звонка (iOS 16.4+)
+  if (navigator.audioSession) navigator.audioSession.type = 'playback';
   ctx ||= new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state !== 'running') ctx.resume();
   preload.forEach(load);
