@@ -27,6 +27,7 @@ export function toast(text, { undo, color, ms = 5000 } = {}) {
   }
   document.getElementById('toasts').append(t);
   setTimeout(() => t.remove(), ms);
+  return t;
 }
 
 export function avatarPicker(container, selected, onPick) {

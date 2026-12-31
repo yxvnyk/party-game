@@ -58,7 +58,7 @@ dialog > * + * { margin-top:10px; }
 .sect { color:var(--gold); border-top:2px solid var(--line); padding-top:8px; }
 
 #toasts { position:fixed; left:8px; right:8px; bottom:calc(72px + env(safe-area-inset-bottom)); max-width:500px; margin:0 auto; display:flex; flex-direction:column; gap:6px; z-index:5; }
-.toast { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--c, #fff); color:#000; border:4px solid #000; box-shadow:0 0 0 3px #fff, 0 0 24px 6px var(--c, #fff); padding:10px 12px; font-size:18px; font-weight:800; animation:pop .35s ease-out; }
+.toast { display:flex; align-items:center; justify-content:space-between; gap:10px; background:var(--c, #fff); color:#000; border:4px solid #000; box-shadow:0 0 0 3px #fff, 0 0 24px 6px var(--c, #fff); padding:10px 12px; font-size:18px; font-weight:800; animation:pop .18s ease-out; }
 @keyframes pop { from { transform:translateY(40px) scale(.8); opacity:0; } 60% { transform:scale(1.06); opacity:1; } }
 .toast button { min-height:40px; padding:0 16px; background:#fff; border:3px solid #000; box-shadow:0 4px 0 rgba(0,0,0,.45); color:#000; font:11px var(--px); text-transform:uppercase; }
 .toast button:active { transform:translateY(3px); box-shadow:0 1px 0 rgba(0,0,0,.45); }

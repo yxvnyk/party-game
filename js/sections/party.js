@@ -4,7 +4,7 @@ import { addDrink } from '../actions.js';
 import { toast, safe } from '../ui.js';
 import { play, unlockAudio } from '../audio.js';
 
-const LOCK_MS = 1500; // защита от двойного нажатия
+const LOCK_MS = 400; // защита только от случайного двойного касания
 let lockedUntil = 0;
 
 export default {
@@ -19,23 +19,24 @@ export default {
           <span class="num" style="color:${g.color}">+${g.points}</span>
         </button>`).join('')).join('') +
       '<div style="height:110px"></div>'; // запас прокрутки: попап не закрывает нижние напитки
-    root.onclick = async e => {
+    root.onclick = e => {
       const b = e.target.closest('[data-id]');
       if (!b || Date.now() < lockedUntil) return;
       lockedUntil = Date.now() + LOCK_MS;
       const drink = DRINKS.find(d => d.id === b.dataset.id);
       const change = delta => safe(app.store.tx([me.id], docs => addDrink(docs[me.id], drink.id, delta)));
-      unlockAudio([drink.sound]); // из касания, до await — иначе iOS молчит
+      unlockAudio([drink.sound]); // из касания — иначе iOS молчит
       const sound = play(drink.sound);
-      await change(1);
-      const src = await sound;
-      toast(`${drink.name}: +${drink.points}`, {
+      const added = change(1);
+      // окно сразу, не дожидаясь базы: на плохом интернете запись идёт секунды
+      const popup = toast(`${drink.name}: +${drink.points}`, {
         color: drink.color,
         undo: () => {
-          src?.stop();
-          change(-1);
+          sound.then(src => src?.stop());
+          added.then(() => change(-1), () => {}); // отменяем только то, что записалось
         },
       });
+      added.catch(() => popup.remove()); // про ошибку скажет safe()
     };
     return () => (root.onclick = null);
   },
