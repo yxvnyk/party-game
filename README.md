@@ -46,7 +46,7 @@ git push -u origin main
 | Что | Файл |
 |---|---|
 | Конфиг Firebase | `js/config/firebase.js` |
-| Очки за королей и Doodle Jump | `js/config/scoring.js` |
+| Очки за королей и мини-игры | `js/config/scoring.js` |
 | Напитки и их очки | `js/config/drinks.js` |
 | Ачивки | `js/config/achievements.js` |
 | Правила карт и звук каждой карты | `js/config/cards.js` |
@@ -67,7 +67,7 @@ git push -u origin main
 
 ```
 { name, avatar, createdAt, drinks: {beer: 5}, kings: {cups, plays},
-  doodleBest: 520, achievements: {rapper: {by, at}} }
+  doodleBest: 520, records: {bike: 800}, achievements: {rapper: {by, at}} }
 ```
 
 Очки нигде не хранятся, а считаются из этих фактов и конфигов (`js/score.js`).

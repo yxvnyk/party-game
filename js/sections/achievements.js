@@ -1,6 +1,7 @@
 import { ACHIEVEMENTS } from '../config/achievements.js';
 import { giveAchievement } from '../actions.js';
 import { esc, modal, toast, safe } from '../ui.js';
+import { play, unlockAudio } from '../audio.js';
 
 function give(app, a) {
   const players = [...app.players].sort((x, y) => x.name.localeCompare(y.name));
@@ -15,9 +16,11 @@ function give(app, a) {
   select.onchange = () => (ok.disabled = !select.value);
   ok.onclick = async () => {
     ok.disabled = true;
+    unlockAudio(['achievement']); // звук разрешён только из касания, поэтому до await
     const id = select.value, by = app.me.name;
     const done = await safe(app.store.tx([id], docs => giveAchievement(docs[id], a.id, by)));
     d.close();
+    if (done) play('achievement');
     toast(done ? `${app.player(id).name} получает «${a.name}»` : 'Эта ачивка у игрока уже есть');
   };
 }

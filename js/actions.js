@@ -32,3 +32,9 @@ export function saveRecord(doc, meters) {
   doc.doodleBest = meters;
   return true;
 }
+
+export function saveBikeRecord(doc, meters) {
+  if (meters <= (doc.records?.bike || 0)) return false;
+  doc.records = { ...doc.records, bike: meters };
+  return true;
+}

@@ -1,7 +1,8 @@
 // Новая игра: файл в js/games/ с { id, title, icon, desc, mount(root, app) => cleanup } и строка в GAMES.
 import doodle from '../games/doodle.js';
+import bike from '../games/bike.js';
 
-const GAMES = [doodle];
+const GAMES = [doodle, bike];
 
 export default {
   title: 'ИГРЫ', label: 'Игры', icon: '🎮',

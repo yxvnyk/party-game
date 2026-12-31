@@ -38,3 +38,8 @@ test('рекорд и идентификатор по имени', () => {
   assert.equal(saveRecord(p, 90), false);
   assert.equal(playerId('  Маша '), playerId('маша'));
 });
+
+test('за все игры засчитывается лучшая, потолок общий', () => {
+  assert.equal(scores({ doodleBest: 520, records: { bike: 800 } }).games, 10);
+  assert.equal(scores({ doodleBest: 100, records: { bike: 99999 } }).games, 15);
+});

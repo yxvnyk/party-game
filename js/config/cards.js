@@ -10,10 +10,10 @@ export const CARD_RULES = {
   '9': { title: 'Рифма', text: 'Цепочка рифм к слову, замявшийся пьёт.', sound: 'card-2' },
   '10': { title: 'Категории', text: 'Цепочка слов по категории, проигравший пьёт.', sound: 'card-5' },
   J: { title: 'Новое правило', text: 'Придумай правило и впиши его ниже.', sound: 'card-6' },
-  Q: { title: 'Вопросы', text: 'Игра вопросами: ответивший утверждением пьёт.', sound: 'card-7' },
+  Q: { title: 'Вопросы', text: 'Игра вопросами: ответивший утверждением пьёт.', sound: 'card-4' },
   K: { title: 'Королевский кубок', text: 'Долей свой напиток в общий стакан.', sound: 'card-3' },
   A: { title: 'Водопад', text: 'Пьют все одновременно. Остановиться можно только после соседа справа.', sound: 'card-8' },
 };
 export const DEFAULT_CARD_SOUND = 'card-default';
-export const FINAL_KING = { title: 'Последний король!', text: 'Выпей Королевский кубок до дна.', sound: 'card-4' };
+export const FINAL_KING = { title: 'Последний король!', text: 'Выпей Королевский кубок до дна.', sound: 'king-final' };
 export const SUITS = ['♠', '♥', '♦', '♣'];

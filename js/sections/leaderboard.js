@@ -1,4 +1,4 @@
-import { scores, drinkLines, achievementList } from '../score.js';
+import { scores, drinkLines, achievementList, doodlePoints, bikePoints } from '../score.js';
 import { SCORING } from '../config/scoring.js';
 import { esc, modal, avatarSrc } from '../ui.js';
 
@@ -15,7 +15,10 @@ function details(p) {
       k.plays ? line(`Участие ×${k.plays}`, k.plays * SCORING.kingsParticipant) : '',
     ].filter(Boolean))}
     ${section('Ачивки', s.achievements, achievementList(p).map(a => line(a.name, a.points)))}
-    ${section('Игры', s.games, p.doodleBest ? [line(`Doodle Jump: рекорд ${p.doodleBest} м`, s.games)] : [])}`);
+    ${section('Игры (лучшая из двух)', s.games, [
+      p.doodleBest ? line(`Doodle Jump: ${p.doodleBest} м`, doodlePoints(p.doodleBest)) : '',
+      p.records?.bike ? line(`Неон Байк: ${p.records.bike} м`, bikePoints(p.records.bike)) : '',
+    ].filter(Boolean))}`);
 }
 
 function medals(p) {
